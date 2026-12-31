@@ -506,3 +506,41 @@ def test_rag_api_health_reports_index_state():
     payload = rag_api.health()
     assert set(payload) == {"index_dir", "loaded", "chunks"}
     assert isinstance(payload["loaded"], bool)
+
+
+class UrlMapHttp:
+    """HTTP stand-in that answers each URL with its own payload."""
+
+    def __init__(self, payloads: dict) -> None:
+        self.payloads = payloads
+
+    def get_bytes(self, url: str) -> bytes:
+        return self.payloads[url]
+
+
+def test_each_source_reports_its_own_chunk_count():
+    first = rag_ingest.Source("Google News RSS", "https://example.com/a", "Gold", "rss", "news_rss")
+    second = rag_ingest.Source("Google News RSS", "https://example.com/b", "Silver", "rss", "news_rss")
+    second_feed = RSS_XML.replace("example.com/1", "example.com/3").replace("example.com/2", "example.com/4")
+    http = UrlMapHttp(
+        {"https://example.com/a": RSS_XML.encode(), "https://example.com/b": second_feed.encode()}
+    )
+    ingestor = rag_ingest.RagIngestor(sources=[first, second], max_items=10, http=http)
+    chunks, reports = ingestor.run()
+    assert [report.chunks for report in reports] == [2, 2]
+    assert sum(report.chunks for report in reports) == len(chunks) == 4
+    assert reports[0].url != reports[1].url
+
+
+def test_summary_totals_match_per_source_rows():
+    first = rag_ingest.Source("Google News RSS", "https://example.com/a", "Gold", "rss", "news_rss")
+    second = rag_ingest.Source("Google News RSS", "https://example.com/b", "Silver", "rss", "news_rss")
+    second_feed = RSS_XML.replace("example.com/1", "example.com/3").replace("example.com/2", "example.com/4")
+    http = UrlMapHttp(
+        {"https://example.com/a": RSS_XML.encode(), "https://example.com/b": second_feed.encode()}
+    )
+    ingestor = rag_ingest.RagIngestor(sources=[first, second], max_items=10, http=http)
+    chunks, reports = ingestor.run()
+    summary = ingestor.summarize(chunks, reports)
+    assert summary["chunks_kept"] == sum(row["chunks"] for row in summary["per_source"])
+    assert summary["documents_fetched"] == sum(row["documents"] for row in summary["per_source"])

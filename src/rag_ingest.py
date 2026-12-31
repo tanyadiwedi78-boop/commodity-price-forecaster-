@@ -98,6 +98,7 @@ class SourceReport:
 
     source: str
     kind: str
+    url: str = ""
     documents: int = 0
     chunks: int = 0
     duplicates: int = 0
@@ -108,6 +109,7 @@ class SourceReport:
     def as_dict(self) -> Dict[str, Any]:
         return {
             "source": self.source,
+            "url": self.url,
             "kind": self.kind,
             "documents": self.documents,
             "chunks": self.chunks,
@@ -720,6 +722,7 @@ class RagIngestor:
         reports: List[SourceReport] = []
         for source in self.sources:
             documents, report = self._documents_for(source)
+            kept_here = 0
             for document in documents:
                 try:
                     records = self.chunker.build(document)
@@ -734,15 +737,16 @@ class RagIngestor:
                         continue
                     seen.add(record["id"])
                     kept.append(record)
+                    kept_here += 1
+            report.chunks = kept_here
             reports.append(report)
         if not kept:
             raise ValueError("ingest produced zero chunks; every source failed")
-        self._finalise_reports(kept, reports)
         return kept, reports
 
     def _documents_for(self, source: Source) -> Tuple[List[RawDocument], SourceReport]:
         """Fetch one source and capture any failure on its report."""
-        report = SourceReport(source=source.name, kind=source.kind)
+        report = SourceReport(source=source.name, kind=source.kind, url=source.url)
         try:
             if source.kind == "rss":
                 documents, skipped = self.fetcher.fetch(source, self.max_items)
@@ -756,14 +760,6 @@ class RagIngestor:
         except Exception as error:  # one dead feed must not kill the whole ingest
             report.errors.append(f"{type(error).__name__}: {error}")
             return [], report
-
-    def _finalise_reports(self, chunks: List[Dict[str, Any]], reports: List[SourceReport]) -> None:
-        """Fill chunk counts per source from the surviving chunk list."""
-        counts: Dict[str, int] = {}
-        for chunk in chunks:
-            counts[chunk["source_name"]] = counts.get(chunk["source_name"], 0) + 1
-        for report in reports:
-            report.chunks = counts.get(report.source, 0)
 
     def summarize(self, chunks: List[Dict[str, Any]], reports: List[SourceReport]) -> Dict[str, Any]:
         """Roll per-source counters into one report."""
