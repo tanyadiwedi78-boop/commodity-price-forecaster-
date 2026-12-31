@@ -315,7 +315,7 @@ def weather_sources() -> List[Source]:
     sources.append(
         Source(
             "NOAA CPC 30-day outlook",
-            "https://www.cpc.ncep.noaa.gov/products/predictions/30day/",
+            "https://www.cpc.ncep.noaa.gov/products/predictions/30day/fxus05.html",
             GENERAL_COMMODITY,
             "html",
             "weather_html",
@@ -325,7 +325,7 @@ def weather_sources() -> List[Source]:
     sources.append(
         Source(
             "IMD weather bulletin",
-            "https://mausam.imd.gov.in/imd_latest/contents/all_india_forcast_bulletin.php",
+            "https://mausam.imd.gov.in/responsive/all_india_forcast_bulletin.php",
             GENERAL_COMMODITY,
             "html",
             "weather_html",
