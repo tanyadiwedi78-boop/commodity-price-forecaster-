@@ -1,0 +1,11 @@
+# Extra dependencies for the RAG layer (news ingest, hybrid index, grounded answers).
+sentence-transformers==6.3.0
+faiss-cpu==1.16.1
+rank-bm25==0.2.2
+feedparser==6.0.11
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pypdf==7.3.1
+pdfplumber==0.11.8
+trafilatura==2.0.0
+requests==2.34.2
