@@ -607,3 +607,56 @@ def test_pdf_index_source_follows_the_newest_release(monkeypatch):
     assert seen["url"].endswith("/796099/wasde1026.pdf")
     assert documents[0].url.endswith("/796099/wasde1026.pdf")
 
+
+# ------------------------------ http retry ------------------------------
+
+
+class StubResponse:
+    """Minimal requests response for the retry tests."""
+
+    def __init__(self, status_code: int, content: bytes = b"payload") -> None:
+        self.status_code = status_code
+        self.content = content
+
+
+class StubSession:
+    """Session stand-in that replays a fixed list of responses."""
+
+    def __init__(self, responses) -> None:
+        self.responses = list(responses)
+        self.calls = 0
+        self.headers = {}
+
+    def get(self, url: str, timeout: int = 0):
+        self.calls += 1
+        return self.responses.pop(0)
+
+
+def test_http_client_retries_a_throttled_response(monkeypatch):
+    slept = []
+    monkeypatch.setattr(rag_ingest.time, "sleep", lambda seconds: slept.append(seconds))
+    client = rag_ingest.HttpClient()
+    client.session = StubSession([StubResponse(503), StubResponse(200, b"ok")])
+    assert client.get_bytes("https://example.com/feed") == b"ok"
+    assert client.session.calls == 2
+    assert slept == [rag_ingest.RETRY_BACKOFF_SECONDS]
+
+
+def test_http_client_does_not_retry_a_refusal(monkeypatch):
+    slept = []
+    monkeypatch.setattr(rag_ingest.time, "sleep", lambda seconds: slept.append(seconds))
+    client = rag_ingest.HttpClient()
+    client.session = StubSession([StubResponse(404)])
+    with pytest.raises(ValueError, match="HTTP 404"):
+        client.get_bytes("https://example.com/gone")
+    assert client.session.calls == 1
+    assert slept == []
+
+
+def test_http_client_reports_the_error_after_one_retry(monkeypatch):
+    monkeypatch.setattr(rag_ingest.time, "sleep", lambda seconds: None)
+    client = rag_ingest.HttpClient()
+    client.session = StubSession([StubResponse(503), StubResponse(503)])
+    with pytest.raises(ValueError, match="HTTP 503"):
+        client.get_bytes("https://example.com/feed")
+    assert client.session.calls == 2

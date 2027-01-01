@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -35,6 +36,10 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/120.0 Safari/537.36"
 )
+# A throttled or dropped response is usually momentary, so one short retry keeps a
+# nightly run from reporting a source as broken when the site was only busy.
+RETRY_STATUS_CODES = (429, 500, 502, 503, 504)
+RETRY_BACKOFF_SECONDS = 2
 # USDA moved the WASDE PDF off usda.gov/oce to one file per release; this index page
 # lists every release, so the parser follows it to the current report.
 WASDE_INDEX_URL = (
@@ -346,15 +351,30 @@ class HttpClient:
         self.session.headers.update({"User-Agent": USER_AGENT})
 
     def get_bytes(self, url: str) -> bytes:
-        """Download a URL and fail loudly on any non-200 response."""
+        """Download a URL and fail loudly on any non-200 response.
+
+        A throttled or server-side failure is retried once after a short pause; a
+        refusal (403, 404) is reported straight away.
+        """
         if not isinstance(url, str) or not url.startswith("http"):
             raise ValueError(f"not an absolute http(s) URL: {url!r}")
-        response = self.session.get(url, timeout=self.timeout)
-        if response.status_code != 200:
-            raise ValueError(f"HTTP {response.status_code} for {url}")
-        if not response.content:
-            raise ValueError(f"empty response body for {url}")
-        return response.content
+        last_error: Exception = ValueError(f"no request made for {url}")
+        for attempt in range(2):
+            try:
+                response = self.session.get(url, timeout=self.timeout)
+            except requests.RequestException as error:
+                last_error = error
+            else:
+                if response.status_code == 200:
+                    if not response.content:
+                        raise ValueError(f"empty response body for {url}")
+                    return response.content
+                last_error = ValueError(f"HTTP {response.status_code} for {url}")
+                if response.status_code not in RETRY_STATUS_CODES:
+                    raise last_error
+            if attempt == 0:
+                time.sleep(RETRY_BACKOFF_SECONDS)
+        raise last_error
 
 
 class FeedFetcher:
