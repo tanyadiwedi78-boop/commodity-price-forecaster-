@@ -351,11 +351,14 @@ def main() -> int:
     parser.add_argument("--questions", default=DEFAULT_QUESTION_FILE)
     parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR)
     parser.add_argument("--mode", default="retrieval", choices=("retrieval", "answers", "all"))
-    parser.add_argument("--limit", type=int, default=0, help="evaluate only the first N questions")
+    parser.add_argument("--limit", type=int, default=0, help="evaluate only N questions")
+    parser.add_argument("--offset", type=int, default=0, help="skip the first N questions")
     parser.add_argument("--output", default=None, help="write the result JSON here")
     args = parser.parse_args()
 
     questions = load_questions(args.questions)
+    if args.offset:
+        questions = questions[args.offset :]
     if args.limit:
         questions = questions[: args.limit]
 
