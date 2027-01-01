@@ -45,6 +45,8 @@ RETRY_BACKOFF_SECONDS = 2
 WASDE_INDEX_URL = (
     "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
 )
+PPAC_HOME_URL = "https://ppac.gov.in/"
+USGS_MCS_COPPER_2026_URL = "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf"
 
 BOILERPLATE_PATTERNS = (
     "cookie",
@@ -249,13 +251,18 @@ def policy_sources() -> List[Source]:
 
 
 def report_sources() -> List[Source]:
-    """HTML market reports.
-
-    The World Bank and EIA pages are not listed any more: the World Bank page is a
-    JavaScript app whose server text is ~100 words, and both worldbank.org and
-    eia.gov answer scripted clients with 403s.
-    """
+    """PPAC energy updates and HTML market reports."""
     sources: List[Source] = []
+    sources.append(
+        Source(
+            "PPAC India oil and gas updates",
+            PPAC_HOME_URL,
+            GENERAL_COMMODITY,
+            "html",
+            "report_html",
+            "IN",
+        )
+    )
     sources.append(
         Source(
             "FAO food price index",
@@ -270,8 +277,18 @@ def report_sources() -> List[Source]:
 
 
 def pdf_report_sources() -> List[Source]:
-    """PDF reports from the FAO and the USDA."""
+    """PDF reports from the USGS, FAO and USDA."""
     sources: List[Source] = []
+    sources.append(
+        Source(
+            "USGS Mineral Commodity Summaries 2026 - Copper",
+            USGS_MCS_COPPER_2026_URL,
+            "Copper",
+            "pdf",
+            "report_pdf",
+            "GLOBAL",
+        )
+    )
     sources.append(
         Source(
             "FAO Food Outlook PDF",

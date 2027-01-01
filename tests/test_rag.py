@@ -554,6 +554,23 @@ def test_every_configured_source_has_a_supported_kind_and_unique_url():
     urls = [source.url for source in sources]
     assert len(urls) == len(set(urls))
     assert {source.kind for source in sources} <= {"rss", "html", "pdf", "pdf_index"}
+    by_name = {source.name: source for source in sources}
+    ppac = by_name["PPAC India oil and gas updates"]
+    assert ppac.url == rag_ingest.PPAC_HOME_URL
+    assert (ppac.commodity, ppac.kind, ppac.source_type, ppac.region) == (
+        "general",
+        "html",
+        "report_html",
+        "IN",
+    )
+    usgs = by_name["USGS Mineral Commodity Summaries 2026 - Copper"]
+    assert usgs.url == rag_ingest.USGS_MCS_COPPER_2026_URL
+    assert (usgs.commodity, usgs.kind, usgs.source_type, usgs.region) == (
+        "Copper",
+        "pdf",
+        "report_pdf",
+        "GLOBAL",
+    )
 
 
 WASDE_INDEX_HTML = """<html><body>

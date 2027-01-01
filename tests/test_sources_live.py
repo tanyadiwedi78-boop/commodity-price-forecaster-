@@ -20,9 +20,16 @@ pytestmark = pytest.mark.skipif(
     reason="live source check runs only with RUN_LIVE_SOURCE_CHECK=1",
 )
 
+REQUIRED_LIVE_SOURCE_NAMES = {
+    "PPAC India oil and gas updates",
+    "USGS Mineral Commodity Summaries 2026 - Copper",
+}
+
 
 def test_every_configured_source_answers_with_usable_text():
     ingestor = rag_ingest.RagIngestor(max_items=1)
+    source_names = {source.name for source in ingestor.sources}
+    assert REQUIRED_LIVE_SOURCE_NAMES <= source_names
     failures = []
     for source in ingestor.sources:
         documents, report = ingestor._documents_for(source)
