@@ -25,7 +25,18 @@ from src.rag_query import LlmConfig
 QUESTION_SEED = 20270101
 WORKERS = 3
 ASK_RETRIES = 2
-ANSWERABLE_COUNT = 30
+ANSWERABLE_COUNT = 150
+TARGET_ANSWERABLE = 25
+EXCLUDED_CHUNK_IDS = (
+    "ec75f14e650146c3cca7",
+    "c37b55781df6c9bef830",
+    "dd7cc942421c2d9b9754",
+    "fe885cb6f350e750cff2",
+    "503eb33478fe0a557b4b",
+    "8874c6b704c4b0d8c7c3",
+)
+MIN_QUOTE_WORDS = 8
+MAX_DIGIT_SHARE = 0.35
 MIN_CHUNK_WORDS = 60
 MIN_QUOTE_OVERLAP = 5
 QUOTE_MAX_CHARS = 240
@@ -122,26 +133,40 @@ def lambda_ask(config: LlmConfig):
     return worker
 
 
-def best_sentence(quote: str, chunk_text: str) -> str:
-    """The chunk sentence that best matches the model's quote, or an empty string."""
-    if quote_is_in_chunk(quote, chunk_text):
-        return quote
+def answerable_count(questions: Sequence[Question]) -> int:
+    """How many answerable questions the set already holds."""
+    total = 0
+    for question in questions:
+        if question.answerable:
+            total = total + 1
+    return total
 
-    wanted = set(quote.lower().split())
-    best = ""
-    best_score = 0
-    for raw in chunk_text.replace("\n", " ").split(". "):
-        sentence = raw.strip()
-        if len(sentence.split()) < 6:
-            continue
-        words = set(sentence.lower().split())
-        score = len(wanted & words)
-        if score > best_score:
-            best = sentence
-            best_score = score
-    if best_score >= MIN_QUOTE_OVERLAP:
-        return best
-    return ""
+
+def is_clean_quote(quote: str) -> bool:
+    """Reject table rows, footnotes and non-English fragments as answer quotes."""
+    words = quote.split()
+    if len(words) < MIN_QUOTE_WORDS:
+        return False
+    if not quote.isascii():
+        return False
+    digits = 0
+    for character in quote:
+        if character.isdigit():
+            digits = digits + 1
+    if float(digits) / float(max(len(quote), 1)) > MAX_DIGIT_SHARE:
+        return False
+    if quote[:3].strip().rstrip(".").isdigit():
+        return False
+    return True
+
+
+def is_clean_question(question: str) -> bool:
+    """Reject questions that are not English, not a question, or too short."""
+    if not question.endswith("?"):
+        return False
+    if not question.isascii():
+        return False
+    return len(question.split()) >= 6
 
 
 def quote_is_in_chunk(quote: str, chunk_text: str) -> bool:
@@ -167,8 +192,11 @@ def build_questions(
 
     pending: List[Dict[str, Any]] = []
     for chunk in pick_chunks(index_dir, count):
-        if chunk["id"] not in done:
-            pending.append(chunk)
+        if chunk["id"] in done:
+            continue
+        if chunk["id"] in EXCLUDED_CHUNK_IDS:
+            continue
+        pending.append(chunk)
 
     rejected = 0
     lock = threading.Lock()
@@ -177,9 +205,14 @@ def build_questions(
             if produced is None:
                 rejected = rejected + 1
                 continue
-            quote = best_sentence(produced["quote"], chunk["content"])
-            if not quote:
+            quote = produced["quote"].strip()
+            if not quote_is_in_chunk(quote, chunk["content"]):
                 rejected = rejected + 1
+                continue
+            if not is_clean_quote(quote) or not is_clean_question(produced["question"]):
+                rejected = rejected + 1
+                continue
+            if answerable_count(questions) >= TARGET_ANSWERABLE:
                 continue
             with lock:
                 questions.append(
