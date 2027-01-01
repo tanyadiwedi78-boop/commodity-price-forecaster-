@@ -1,0 +1,202 @@
+[
+ {
+  "id": "u01",
+  "question": "Why did nickel prices spike after Indonesia's export ban last week?",
+  "commodity": "Nickel",
+  "target_chunk_id": "",
+  "answer_quote": "",
+  "answerable": false
+ },
+ {
+  "id": "u02",
+  "question": "What drove lithium carbonate prices in India this month?",
+  "commodity": "Lithium",
+  "target_chunk_id": "",
+  "answer_quote": "",
+  "answerable": false
+ },
+ {
+  "id": "u03",
+  "question": "How did cobalt spot prices react to the new Congo export quota?",
+  "commodity": "Cobalt",
+  "target_chunk_id": "",
+  "answer_quote": "",
+  "answerable": false
+ },
+ {
+  "id": "u04",
+  "question": "Why did the RBI cut the repo rate by 50 basis points on Tuesday?",
+  "commodity": "general",
+  "target_chunk_id": "",
+  "answer_quote": "",
+  "answerable": false
+ },
+ {
+  "id": "q05",
+  "question": "What specific commodity's import policy condition was amended according to notification 41/2025-26?",
+  "commodity": "general",
+  "target_chunk_id": "f0cc7870835bb849bd3f",
+  "answer_quote": "Amendment in Import Policy Condition of Sulfadiazine API covered under Chapter 29 of ITC (HS), 2022, Schedule-I (Import Policy)-regarding.",
+  "answerable": true
+ },
+ {
+  "id": "q06",
+  "question": "What is the average difference between the December wheat production projection and the final estimate?",
+  "commodity": "general",
+  "target_chunk_id": "f284e8201f47a29bf188",
+  "answer_quote": "The average difference between the December projection and the final estimate is 4 million tons, ranging from 0.4 million to 10.2 million tons.",
+  "answerable": true
+ },
+ {
+  "id": "q07",
+  "question": "What factors contributed to the minimal shifts in oil prices on Friday?",
+  "commodity": "general",
+  "target_chunk_id": "ea0463c69f7ceb09c1bd",
+  "answer_quote": "On Friday, oil prices exhibited minimal shifts as growing US crude and fuel stockpiles helped calm the market.",
+  "answerable": true
+ },
+ {
+  "id": "q08",
+  "question": "What are the November and December values listed for Turkey in the USDA WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "ec75f14e650146c3cca7",
+  "answer_quote": "Turkey Nov 1.15 2.05 5.30 6.80 0.60 0.00 1.10 Dec 1.15 2.05 5.30 6.70 0.70 0.00 1.10",
+  "answerable": true
+ },
+ {
+  "id": "q09",
+  "question": "What was the projected U.S. Wheat imports for 2026/27 in the December 2026 WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "99eb14375608d530a7a0",
+  "answer_quote": "Imports 150 125 145 150",
+  "answerable": true
+ },
+ {
+  "id": "q10",
+  "question": "What is the projected average farm price for U.S. cotton in the December 2026 WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "4c3833762344aaa53e29",
+  "answer_quote": "Avg. Farm Price 3/ 63.2 62.2 76.0 78.0",
+  "answerable": true
+ },
+ {
+  "id": "q11",
+  "question": "What was the December monthly Nino 3.4 sea surface temperature anomaly relative to the global tropical anomaly?",
+  "commodity": "general",
+  "target_chunk_id": "bd03795ae99f3f85ec0f",
+  "answer_quote": "The December monthly Nino 3.4 sea surface temperature (SST) anomaly relative to the global tropical anomaly was +2.3 degrees Celsius (C), while the most recent seasonal three-month average anomaly is at +2.2 C, the highest Relative Oceanic ",
+  "answerable": true
+ },
+ {
+  "id": "q12",
+  "question": "What is the specific quantity of White Onion authorized for export under HS Code 07031019?",
+  "commodity": "general",
+  "target_chunk_id": "8803e319bc45ecd6b482",
+  "answer_quote": "Export of 2,000 MT of White Onion under HS Code 07031019.",
+  "answerable": true
+ },
+ {
+  "id": "q13",
+  "question": "भारतीय मौसम विज्ञान विभाग (आईएमडी) के कर्मचारी किन कार्यों में सीधे तौर पर जुड़े हैं?",
+  "commodity": "general",
+  "target_chunk_id": "c37b55781df6c9bef830",
+  "answer_quote": "ये कर्मचारी राष्ट्रीय मौसम सेवा के कामकाज से सीधे तौर पर जुड़े हैं, जिसमें चौबीसों घंटे मौसम की निगरानी, पूर्वानुमान में सहयोग, विमानन मौसम विज्ञान, आपदा की पूर्व चेतावनी, मौसम संबंधी डेटा का संग्रह एवं प्रसारण और दूर-दराज के केन्द्रों पर स",
+  "answerable": true
+ },
+ {
+  "id": "q14",
+  "question": "What was the total corn production for Brazil in the 2024/25 period according to the USDA WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "dd7cc942421c2d9b9754",
+  "answer_quote": "Brazil 7.35 136.00 1.76 65.00 92.50 42.01 10.60",
+  "answerable": true
+ },
+ {
+  "id": "q15",
+  "question": "What was the percentage decrease in gold spot prices?",
+  "commodity": "general",
+  "target_chunk_id": "021dcce592c4a7851581",
+  "answer_quote": "Spot prices slipped 0.2% to $3,615.88 an ounce, although February US futures gained 0.4% to $3,630.90.",
+  "answerable": true
+ },
+ {
+  "id": "q16",
+  "question": "How often are the supply and demand data for grains, oilseeds, and cotton updated?",
+  "commodity": "general",
+  "target_chunk_id": "ef579aa6ece360eef36d",
+  "answer_quote": "Data for grains, oilseeds, and cotton are updated monthly and data for other commodities are updated less frequently.",
+  "answerable": true
+ },
+ {
+  "id": "q17",
+  "question": "What trend was observed in global gold-backed ETFs during November?",
+  "commodity": "general",
+  "target_chunk_id": "484ba8a0d0049d37c4f3",
+  "answer_quote": "Notably, November saw significant outflows from global gold-backed ETFs, signaling a shift in investment strategies as anticipation builds for the upcoming US consumer price index report.",
+  "answerable": true
+ },
+ {
+  "id": "q18",
+  "question": "What was the trading price of February US gold futures on Tuesday?",
+  "commodity": "general",
+  "target_chunk_id": "66295c07100c42cd892a",
+  "answer_quote": "February US futures traded at $3,614.40.",
+  "answerable": true
+ },
+ {
+  "id": "q19",
+  "question": "On which page of the USDA WASDE report can the U.S. Sugar Supply & Use information be found?",
+  "commodity": "general",
+  "target_chunk_id": "fe885cb6f350e750cff2",
+  "answer_quote": "U.S. Sugar Supply & Use ................................................................................... 16",
+  "answerable": true
+ },
+ {
+  "id": "q20",
+  "question": "What are the primary threats associated with the Tornado Watch issued for Southern Coastal California?",
+  "commodity": "general",
+  "target_chunk_id": "17bc13322dbc0a6de236",
+  "answer_quote": "Primary threats include... A couple tornadoes possible Scattered damaging wind gusts to 70 mph possible Isolated large hail events to 1 inch in diameter possible",
+  "answerable": true
+ },
+ {
+  "id": "q21",
+  "question": "केंद्रीय इलेक्ट्रॉनिक्स एवं सूचना प्रौद्योगिकी मंत्री श्री अश्विनी वैष्णव ने ऑनलाइन सुरक्षा उपायों को आकार देने के लिए प्लेटफ़ॉर्मों को किन विशेषज्ञों की मदद लेने का सुझाव दिया है?",
+  "commodity": "general",
+  "target_chunk_id": "503eb33478fe0a557b4b",
+  "answer_quote": "हम प्लेटफ़ॉर्मों से कह रहे हैं कि वे बाल-देखभाल, बाल सुरक्षा, मानसिक स्वास्थ्य और सांस्कृतिक संदर्भों के विशेषज्ञों की मदद लें।",
+  "answerable": true
+ },
+ {
+  "id": "q22",
+  "question": "What is the definition of the aggregate of local marketing years as noted in the USDA WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "8874c6b704c4b0d8c7c3",
+  "answer_quote": "1/ Aggregate of local marketing years.",
+  "answerable": true
+ },
+ {
+  "id": "q23",
+  "question": "How many tankers did Iran strike near Iraq’s Basra port on Thursday?",
+  "commodity": "general",
+  "target_chunk_id": "7ffba8e84d9a9d6f7e70",
+  "answer_quote": "Iran struck at least eight tankers near Iraq’s Basra port Thursday, prompting crew evacuations; analysts said Hormuz traffic remained largely uninterrupted.",
+  "answerable": true
+ },
+ {
+  "id": "q24",
+  "question": "What is the projected season-average price for corn received by producers?",
+  "commodity": "general",
+  "target_chunk_id": "f811cccc1ca56adfa89d",
+  "answer_quote": "The season-average corn price received by producers is unchanged at $4.60 per bushel.",
+  "answerable": true
+ },
+ {
+  "id": "q25",
+  "question": "Why was the 2027 pork export forecast lowered?",
+  "commodity": "general",
+  "target_chunk_id": "1b5a446274df1986913f",
+  "answer_quote": "Pork exports are unchanged for 2026 but lowered for 2027 on increased global competition and abundant global pork supplies.",
+  "answerable": true
+ }
+]

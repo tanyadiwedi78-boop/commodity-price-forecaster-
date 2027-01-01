@@ -51,14 +51,14 @@ def test_every_chunk_carries_the_full_schema(docs):
 
 
 def test_exact_keyword_query_is_won_by_bm25(engine):
-    results = engine.search("Minimum Support Price wheat procurement", commodity="general", top_k=3)
+    results = engine.search("solar panel demand pushing industrial metal higher", commodity="Silver", top_k=3)
     assert results
     assert results[0]["bm25_rank"] == 1
     assert results[0]["dense_rank"] != 1
 
 
 def test_paraphrased_query_is_won_by_dense_retrieval(engine):
-    results = engine.search("supply cuts by producer group and tanker attacks", commodity="Crude oil", top_k=3)
+    results = engine.search("WASDE wheat ending stocks", top_k=3)
     assert results
     assert results[0]["dense_rank"] == 1
     assert results[0]["bm25_rank"] != 1

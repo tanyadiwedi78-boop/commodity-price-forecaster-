@@ -14,10 +14,12 @@ sys.path.append(".")
 sys.path.append("..")
 
 from src.rag_engine import DEFAULT_INDEX_DIR, CommodityHybridRAG, Embedder
+from src.rag_rerank import DEFAULT_CANDIDATES, DEFAULT_TOP_N, CrossEncoderReranker
 
 STANDARD_REFUSAL = "No recent reports explain this move."
 LLM_TIMEOUT_SECONDS = 90
-DEFAULT_TOP_K = 4
+DEFAULT_TOP_K = DEFAULT_TOP_N
+DEFAULT_CANDIDATE_K = DEFAULT_CANDIDATES
 LLM_TEMPERATURE = 0.1
 GENERAL_COMMODITY = "general"
 QUOTE_WINDOW_WORDS = 30
@@ -38,6 +40,7 @@ CODE_PATTERN = re.compile(r"\b[A-Z]{2,6}[-/]?\d{1,6}\b")
 SENTENCE_PATTERN = re.compile(r"(?<=[.!?])\s+")
 
 LLM_ENV_NAMES = ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL")
+LAST_USAGE: Dict[str, int] = {}
 
 SYSTEM_PROMPT = (
     "You are a commodity analyst. Answer only from the numbered reports supplied. "
@@ -308,6 +311,16 @@ class ClaimChecker:
         return missing
 
 
+def best_rrf_score(chunks: Sequence[Dict[str, Any]]) -> float:
+    """The highest fused score in the candidate set."""
+    best = 0.0
+    for chunk in chunks:
+        score = float(chunk.get("rrf_score", 0.0))
+        if score > best:
+            best = score
+    return best
+
+
 class AnswerPipeline:
     """Retrieve, gate, prompt, call the model and verify what came back."""
 
@@ -318,9 +331,13 @@ class AnswerPipeline:
         min_rrf_score: float = MIN_RRF_SCORE,
         engine: Optional[CommodityHybridRAG] = None,
         embedder: Optional[Embedder] = None,
+        candidate_k: int = DEFAULT_CANDIDATE_K,
+        reranker: Optional[CrossEncoderReranker] = None,
     ) -> None:
         if not isinstance(top_k, int) or top_k < 1:
             raise ValueError("top_k must be a positive integer")
+        if not isinstance(candidate_k, int) or candidate_k < top_k:
+            raise ValueError("candidate_k must be an integer >= top_k")
         if min_rrf_score < RRF_SCORE_MIN or min_rrf_score > RRF_SCORE_MAX:
             raise ValueError("min_rrf_score must sit between 0 and 1")
 
@@ -328,6 +345,8 @@ class AnswerPipeline:
         self.top_k = top_k
         self.min_rrf_score = min_rrf_score
         self.embedder = embedder
+        self.candidate_k = candidate_k
+        self.reranker = reranker
         self._engine = engine
 
     def engine(self) -> CommodityHybridRAG:
@@ -346,12 +365,16 @@ class AnswerPipeline:
         date_to: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Search the index and keep only chunks inside the date window."""
-        found = self.engine().search(query, commodity=commodity, top_k=self.top_k)
+        found = self.engine().search(
+            query, commodity=commodity, top_k=self.candidate_k, candidate_k=self.candidate_k
+        )
         chunks: List[Dict[str, Any]] = []
         for chunk in found:
             if self.in_window(chunk, date_from, date_to):
                 chunks.append(chunk)
-        return chunks
+        if self.reranker is None:
+            return chunks[: self.top_k]
+        return self.reranker.rerank(query, chunks, top_n=self.top_k)
 
     @staticmethod
     def in_window(chunk: Dict[str, Any], date_from: Optional[str], date_to: Optional[str]) -> bool:
@@ -367,7 +390,7 @@ class AnswerPipeline:
         """The abstention reason, or None when the context can be used."""
         if not chunks:
             return "no_chunks"
-        if float(chunks[0].get("rrf_score", 0.0)) < self.min_rrf_score:
+        if best_rrf_score(chunks) < self.min_rrf_score:
             return "low_relevance"
         if not self._has_commodity_match(commodity, chunks):
             return "no_commodity_match"
@@ -449,6 +472,9 @@ class AnswerPipeline:
             raise ValueError(f"LLM request failed with HTTP {response.status_code}: {body}")
 
         answer = response.json()
+        usage = answer.get("usage") or {}
+        LAST_USAGE["prompt_tokens"] = int(usage.get("prompt_tokens", 0))
+        LAST_USAGE["completion_tokens"] = int(usage.get("completion_tokens", 0))
         choices = answer.get("choices") or []
         if not choices:
             raise ValueError("LLM response carried no choices")
