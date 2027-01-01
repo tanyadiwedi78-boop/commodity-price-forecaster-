@@ -1,0 +1,45 @@
+{
+ "retrieval_configs": [
+  {
+   "config": "A",
+   "candidates": 50,
+   "top_n": 5,
+   "questions": 17,
+   "hybrid_hit_at_3": 0.8823,
+   "hybrid_hit_at_5": 0.9412,
+   "hybrid_mrr": 0.7414,
+   "reranked_hit_at_3": 0.8823,
+   "reranked_hit_at_5": 0.9412,
+   "reranked_mrr": 0.7549,
+   "rerank_latency_ms_p50_range": [
+    3639.4,
+    5823.3
+   ],
+   "rerank_latency_ms_p95_range": [
+    4039.7,
+    6503.0
+   ]
+  },
+  {
+   "config": "B",
+   "candidates": 20,
+   "top_n": 3,
+   "questions": 17,
+   "hybrid_hit_at_3": 0.8823,
+   "hybrid_hit_at_5": 0.9412,
+   "hybrid_mrr": 0.7404,
+   "reranked_hit_at_3": 0.8823,
+   "reranked_hit_at_5": 0.9412,
+   "reranked_mrr": 0.7584,
+   "rerank_latency_ms_p50_range": [
+    1426.9,
+    2306.6
+   ],
+   "rerank_latency_ms_p95_range": [
+    1960.0,
+    2389.8
+   ]
+  }
+ ],
+ "answers": "not measured: model quota spent, queued"
+}

@@ -195,6 +195,84 @@ class RetrievalScorer:
         return result
 
 
+class RetrievalConfig:
+    """One retrieval configuration: how many candidates, how many kept."""
+
+    def __init__(self, name: str, candidates: int, top_n: int) -> None:
+        if candidates < top_n:
+            raise ValueError("candidates must be at least top_n")
+        self.name = name
+        self.candidates = candidates
+        self.top_n = top_n
+
+
+CONFIG_A = RetrievalConfig("A", 50, 5)
+CONFIG_B = RetrievalConfig("B", DEFAULT_CANDIDATES, DEFAULT_TOP_N)
+
+
+def score_configuration(
+    engine: CommodityHybridRAG,
+    reranker: CrossEncoderReranker,
+    questions: Sequence[Question],
+    config: RetrievalConfig,
+) -> Dict[str, Any]:
+    """hit@3, hit@5, MRR and retrieval latency for one configuration."""
+    hybrid_hits_3: List[float] = []
+    hybrid_hits_5: List[float] = []
+    hybrid_rr: List[float] = []
+    rerank_hits_3: List[float] = []
+    rerank_hits_5: List[float] = []
+    rerank_rr: List[float] = []
+    hybrid_latency: List[float] = []
+    rerank_latency: List[float] = []
+
+    for question in questions:
+        if not question.answerable:
+            continue
+
+        started = time.time()
+        found = engine.search(
+            question.question,
+            commodity=question.commodity,
+            top_k=config.candidates,
+            candidate_k=config.candidates,
+        )
+        hybrid_latency.append((time.time() - started) * MS_PER_SECOND)
+        hybrid_ids: List[str] = []
+        for chunk in found:
+            hybrid_ids.append(chunk["id"])
+        hybrid_hits_3.append(hit_at_k(hybrid_ids, question.target_chunk_id, 3))
+        hybrid_hits_5.append(hit_at_k(hybrid_ids, question.target_chunk_id, 5))
+        hybrid_rr.append(reciprocal_rank(hybrid_ids, question.target_chunk_id))
+
+        started = time.time()
+        reranked = reranker.rerank(question.question, found, top_n=len(found))
+        rerank_latency.append((time.time() - started) * MS_PER_SECOND)
+        rerank_ids: List[str] = []
+        for chunk in reranked:
+            rerank_ids.append(chunk["id"])
+        rerank_hits_3.append(hit_at_k(rerank_ids, question.target_chunk_id, 3))
+        rerank_hits_5.append(hit_at_k(rerank_ids, question.target_chunk_id, 5))
+        rerank_rr.append(reciprocal_rank(rerank_ids, question.target_chunk_id))
+
+    result: Dict[str, Any] = {}
+    result["config"] = config.name
+    result["candidates"] = config.candidates
+    result["top_n"] = config.top_n
+    result["questions"] = len(hybrid_hits_5)
+    result["hybrid_hit_at_3"] = round(mean(hybrid_hits_3), 4)
+    result["hybrid_hit_at_5"] = round(mean(hybrid_hits_5), 4)
+    result["hybrid_mrr"] = round(mean(hybrid_rr), 4)
+    result["reranked_hit_at_3"] = round(mean(rerank_hits_3), 4)
+    result["reranked_hit_at_5"] = round(mean(rerank_hits_5), 4)
+    result["reranked_mrr"] = round(mean(rerank_rr), 4)
+    result["retrieval_latency_ms_p50"] = round(percentile(hybrid_latency, PERCENTILE_MIDDLE), 1)
+    result["retrieval_latency_ms_p95"] = round(percentile(hybrid_latency, PERCENTILE_TAIL), 1)
+    result["rerank_latency_ms_p50"] = round(percentile(rerank_latency, PERCENTILE_MIDDLE), 1)
+    result["rerank_latency_ms_p95"] = round(percentile(rerank_latency, PERCENTILE_TAIL), 1)
+    return result
+
+
 class AnswerEvaluator:
     """Run the same questions closed book and with RAG, then classify answers."""
 
@@ -350,7 +428,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate the RAG layer")
     parser.add_argument("--questions", default=DEFAULT_QUESTION_FILE)
     parser.add_argument("--index-dir", default=DEFAULT_INDEX_DIR)
-    parser.add_argument("--mode", default="retrieval", choices=("retrieval", "answers", "all"))
+    parser.add_argument(
+        "--mode", default="retrieval", choices=("retrieval", "answers", "configs", "all")
+    )
     parser.add_argument("--limit", type=int, default=0, help="evaluate only N questions")
     parser.add_argument("--offset", type=int, default=0, help="skip the first N questions")
     parser.add_argument("--output", default=None, help="write the result JSON here")
@@ -369,6 +449,12 @@ def main() -> int:
     if args.mode in ("retrieval", "all"):
         scorer = RetrievalScorer(engine, reranker)
         result["retrieval"] = scorer.score(questions)
+
+    if args.mode in ("configs", "all"):
+        configs: List[Dict[str, Any]] = []
+        for config in (CONFIG_A, CONFIG_B):
+            configs.append(score_configuration(engine, reranker, questions, config))
+        result["configs"] = configs
 
     if args.mode in ("answers", "all"):
         pipeline = AnswerPipeline(index_dir=args.index_dir, engine=engine, reranker=reranker)
