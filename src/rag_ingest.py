@@ -7,9 +7,10 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urljoin
 
 import feedparser
 import requests
@@ -33,6 +34,11 @@ MIN_PAGE_WORDS_FOR_TEXT = 20
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/120.0 Safari/537.36"
+)
+# USDA moved the WASDE PDF off usda.gov/oce to one file per release; this index page
+# lists every release, so the parser follows it to the current report.
+WASDE_INDEX_URL = (
+    "https://esmis.nal.usda.gov/publication/world-agricultural-supply-and-demand-estimates"
 )
 
 BOILERPLATE_PATTERNS = (
@@ -203,8 +209,8 @@ def news_sources() -> List[Source]:
     )
     sources.append(
         Source(
-            "Business Standard commodity RSS",
-            "https://www.business-standard.com/rss/markets/commodity-10606.rss",
+            "Moneycontrol commodities RSS",
+            "https://www.moneycontrol.com/rss/commodities.xml",
             GENERAL_COMMODITY,
             "rss",
             "news_rss",
@@ -238,32 +244,17 @@ def policy_sources() -> List[Source]:
 
 
 def report_sources() -> List[Source]:
-    """HTML market reports from the World Bank, FAO and EIA."""
+    """HTML market reports.
+
+    The World Bank and EIA pages are not listed any more: the World Bank page is a
+    JavaScript app whose server text is ~100 words, and both worldbank.org and
+    eia.gov answer scripted clients with 403s.
+    """
     sources: List[Source] = []
-    sources.append(
-        Source(
-            "World Bank commodity markets",
-            "https://www.worldbank.org/en/research/commodity-markets",
-            GENERAL_COMMODITY,
-            "html",
-            "report_html",
-            "GLOBAL",
-        )
-    )
     sources.append(
         Source(
             "FAO food price index",
             "https://www.fao.org/worldfoodsituation/foodpricesindex/en/",
-            GENERAL_COMMODITY,
-            "html",
-            "report_html",
-            "GLOBAL",
-        )
-    )
-    sources.append(
-        Source(
-            "EIA short-term outlook",
-            "https://www.eia.gov/outlooks/steo/",
             GENERAL_COMMODITY,
             "html",
             "report_html",
@@ -289,9 +280,9 @@ def pdf_report_sources() -> List[Source]:
     sources.append(
         Source(
             "USDA WASDE report",
-            "https://www.usda.gov/oce/commodity/wasde/wasde.pdf",
+            WASDE_INDEX_URL,
             GENERAL_COMMODITY,
-            "pdf",
+            "pdf_index",
             "report_pdf",
             "GLOBAL",
         )
@@ -300,7 +291,11 @@ def pdf_report_sources() -> List[Source]:
 
 
 def weather_sources() -> List[Source]:
-    """Weather bulletins that move crop and energy demand."""
+    """Weather bulletins that move crop and energy demand.
+
+    The IMD bulletin is not listed: mausam.imd.gov.in does not answer scripted
+    clients at all (connection timeout on both http and https).
+    """
     sources: List[Source] = []
     sources.append(
         Source(
@@ -320,15 +315,6 @@ def weather_sources() -> List[Source]:
             "html",
             "weather_html",
             "GLOBAL",
-        )
-    )
-    sources.append(
-        Source(
-            "IMD weather bulletin",
-            "https://mausam.imd.gov.in/responsive/all_india_forcast_bulletin.php",
-            GENERAL_COMMODITY,
-            "html",
-            "weather_html",
         )
     )
     return sources
@@ -433,6 +419,31 @@ def entry_date(entry: Any) -> str:
     return today_iso()
 
 
+PDF_HREF_PATTERN = re.compile(r"""href=["']([^"']+\.pdf)["']""", re.IGNORECASE)
+RELEASE_ID_PATTERN = re.compile(r"/release-files/(\d+)/")
+
+
+def newest_pdf_link(html: str, base_url: str) -> str:
+    """Absolute URL of the newest PDF linked from an index page.
+
+    USDA publishes each release under /release-files/<number>/, so the largest number
+    is the newest report. Pages without release numbers fall back to the last PDF link
+    in document order, which is how those indexes list their newest file.
+    """
+    links = PDF_HREF_PATTERN.findall(html or "")
+    if not links:
+        raise ValueError(f"no PDF link found on {base_url}")
+    absolute = [urljoin(base_url, link) for link in links]
+    numbered: List[Tuple[int, str]] = []
+    for url in absolute:
+        match = RELEASE_ID_PATTERN.search(url)
+        if match:
+            numbered.append((int(match.group(1)), url))
+    if numbered:
+        return max(numbered)[1]
+    return absolute[-1]
+
+
 class DocumentParser:
     """Parse webpages with trafilatura and PDFs with Docling, falling back to pdfplumber."""
 
@@ -496,6 +507,12 @@ class DocumentParser:
             parser_used=parser_used,
             needs_ocr=bool(thin_pages),
         )
+
+    def parse_index_pdf(self, source: Source) -> RawDocument:
+        """Follow an index page to its newest PDF and parse that file."""
+        payload = self.http.get_bytes(source.url)
+        pdf_url = newest_pdf_link(payload.decode("utf-8", errors="replace"), source.url)
+        return self.parse_pdf(replace(source, url=pdf_url))
 
     def _pdf_pages(self, payload: bytes, url: str) -> Tuple[List[Tuple[int, str]], str]:
         """Try Docling first, then pdfplumber."""
@@ -756,6 +773,8 @@ class RagIngestor:
                 return [self.parser.parse_html(source)], report
             if source.kind == "pdf":
                 return [self.parser.parse_pdf(source)], report
+            if source.kind == "pdf_index":
+                return [self.parser.parse_index_pdf(source)], report
             raise ValueError(f"unknown source kind: {source.kind}")
         except Exception as error:  # one dead feed must not kill the whole ingest
             report.errors.append(f"{type(error).__name__}: {error}")

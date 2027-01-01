@@ -544,3 +544,66 @@ def test_summary_totals_match_per_source_rows():
     summary = ingestor.summarize(chunks, reports)
     assert summary["chunks_kept"] == sum(row["chunks"] for row in summary["per_source"])
     assert summary["documents_fetched"] == sum(row["documents"] for row in summary["per_source"])
+
+
+# ------------------------------ source list ------------------------------
+
+
+def test_every_configured_source_has_a_supported_kind_and_unique_url():
+    sources = rag_ingest.build_sources()
+    urls = [source.url for source in sources]
+    assert len(urls) == len(set(urls))
+    assert {source.kind for source in sources} <= {"rss", "html", "pdf", "pdf_index"}
+
+
+WASDE_INDEX_HTML = """<html><body>
+<a href="/sites/default/release-files/795855/wasde0426.pdf">April</a>
+<a href="/sites/default/release-files/796099/wasde1026.pdf">October</a>
+<a href="/sites/default/release-files/795813/wasde0326.pdf">March</a>
+</body></html>"""
+
+
+def test_newest_pdf_link_picks_the_highest_release_number():
+    url = rag_ingest.newest_pdf_link(WASDE_INDEX_HTML, rag_ingest.WASDE_INDEX_URL)
+    assert url == (
+        "https://esmis.nal.usda.gov/sites/default/release-files/796099/wasde1026.pdf"
+    )
+
+
+def test_newest_pdf_link_falls_back_to_the_last_pdf():
+    html = '<a href="a.pdf">one</a><a href="b.pdf">two</a>'
+    assert (
+        rag_ingest.newest_pdf_link(html, "https://example.com/page/")
+        == "https://example.com/page/b.pdf"
+    )
+
+
+def test_newest_pdf_link_rejects_a_page_without_pdf():
+    with pytest.raises(ValueError, match="no PDF link"):
+        rag_ingest.newest_pdf_link('<a href="/news.html">news</a>', "https://example.com")
+
+
+def test_pdf_index_source_follows_the_newest_release(monkeypatch):
+    seen = {}
+
+    def fake_parse_pdf(self, source):
+        seen["url"] = source.url
+        return rag_ingest.RawDocument(
+            source=source,
+            url=source.url,
+            title=source.name,
+            pages=[(0, "wheat " * 130)],
+            published_at="2027-01-01",
+            parser_used="pdfplumber",
+        )
+
+    monkeypatch.setattr(rag_ingest.DocumentParser, "parse_pdf", fake_parse_pdf)
+    source = rag_ingest.Source(
+        "USDA WASDE report", rag_ingest.WASDE_INDEX_URL, "general", "pdf_index", "report_pdf", "GLOBAL"
+    )
+    ingestor = rag_ingest.RagIngestor(sources=[source], http=StubHttp(WASDE_INDEX_HTML.encode()))
+    documents, report = ingestor._documents_for(source)
+    assert report.errors == []
+    assert seen["url"].endswith("/796099/wasde1026.pdf")
+    assert documents[0].url.endswith("/796099/wasde1026.pdf")
+
