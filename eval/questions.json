@@ -166,5 +166,69 @@
   "target_chunk_id": "",
   "answer_quote": "",
   "answerable": false
+ },
+ {
+  "id": "q22",
+  "question": "What materials can be used as substitutes for copper in various applications?",
+  "commodity": "Copper",
+  "target_chunk_id": "5b3e6ccb6c614e859f56",
+  "answer_quote": "Aluminum substitutes for copper in automobile radiators, cooling and refrigeration tube, electrical equipment, and power cable.",
+  "answerable": true
+ },
+ {
+  "id": "q23",
+  "question": "What is the official language of the CACFish Commission?",
+  "commodity": "general",
+  "target_chunk_id": "0ce32c0ae2a150244e5c",
+  "answer_quote": "Under Rule XVII of the Rules and Procedures of the Commission1, the official language of the Commission is English, and during the meetings, interpretation in Russian shall be provided as appropriate.",
+  "answerable": true
+ },
+ {
+  "id": "q24",
+  "question": "What specific commodity is subject to the amendment in export policy mentioned in notification 31/2024-25?",
+  "commodity": "general",
+  "target_chunk_id": "d7d3fd1c64660b0c1d75",
+  "answer_quote": "Amendment in Export Policy of Non-Basmati White rice under HS Code 1006 30 90",
+  "answerable": true
+ },
+ {
+  "id": "q25",
+  "question": "By what percentage did gold prices drop?",
+  "commodity": "general",
+  "target_chunk_id": "898b655a7214de9c2949",
+  "answer_quote": "Gold prices dropped 0.4% while investors are anticipating the upcoming US nonfarm payrolls report.",
+  "answerable": true
+ },
+ {
+  "id": "q26",
+  "question": "What is the root mean square error for corn production according to the December 2026 WASDE report?",
+  "commodity": "general",
+  "target_chunk_id": "eb27c0600288e7f49907",
+  "answer_quote": "CORN Percent Million Bushels Production 1.3 2.3 103 0 396 22 22",
+  "answerable": true
+ },
+ {
+  "id": "q27",
+  "question": "What specific events have contributed to the concerns regarding Brent crude oil exports?",
+  "commodity": "general",
+  "target_chunk_id": "f74c55c73bd861d4aa30",
+  "answer_quote": "Tanker attacks in the Strait of Hormuz and assaults on Saudi energy infrastructure have raised concerns.",
+  "answerable": true
+ },
+ {
+  "id": "q28",
+  "question": "What weather condition is favored for the western Ohio Valley in JFM 2028 due to the potential development of La Nina conditions?",
+  "commodity": "general",
+  "target_chunk_id": "d2f452568ea3d19780da",
+  "answer_quote": "Approaching next winter, below-normal precipitation is favored across much of the southern tier of the CONUS, while above-normal precipitation is favored for the western Ohio Valley in JFM 2028, due to the potential development of La Nina c",
+  "answerable": true
+ },
+ {
+  "id": "q29",
+  "question": "What specific commodity is subject to the amendment in export policy under notification 46/2026-27?",
+  "commodity": "general",
+  "target_chunk_id": "bc82896d5cc2321bd27a",
+  "answer_quote": "Amendment in Export Policy of Agarwood under Chapter 12, Schedule-2 ITC (HS) Export Policy, 2022",
+  "answerable": true
  }
 ]

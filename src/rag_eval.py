@@ -276,7 +276,7 @@ def score_configuration(
 class AnswerEvaluator:
     """Run the same questions closed book and with RAG, then classify answers."""
 
-    def __init__(self, pipeline: AnswerPipeline, config: LlmConfig) -> None:
+    def __init__(self, pipeline: Optional[AnswerPipeline], config: LlmConfig) -> None:
         self.pipeline = pipeline
         self.config = config
 
@@ -287,7 +287,7 @@ class AnswerEvaluator:
         messages.append({"role": "user", "content": question.question})
 
         started = time.time()
-        answer = self.pipeline.call_llm(messages, self.config)
+        answer = AnswerPipeline.call_llm(messages, self.config)
         elapsed = (time.time() - started) * MS_PER_SECOND
         tokens = LAST_USAGE.get("prompt_tokens", 0) + LAST_USAGE.get("completion_tokens", 0)
         return {"answer": answer, "latency_ms": elapsed, "tokens": tokens}
@@ -369,6 +369,33 @@ def _quote_facts_present(answer: str, quote: str) -> bool:
     return found > 0
 
 
+def answer_configs(spec: str) -> List[RetrievalConfig]:
+    """Turn "A", "B" or "A,B" into the matching configurations."""
+    wanted = spec.replace(" ", "").upper().split(",")
+    chosen: List[RetrievalConfig] = []
+    for name in wanted:
+        if name == "A":
+            chosen.append(CONFIG_A)
+        elif name == "B":
+            chosen.append(CONFIG_B)
+        elif name:
+            raise ValueError(f"unknown config: {name}")
+    if not chosen:
+        raise ValueError("at least one config is required")
+    return chosen
+
+
+def summarise_by_config(records: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Summarise each configuration separately."""
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for record in records:
+        grouped.setdefault(record["config"], []).append(record)
+    summary: Dict[str, Any] = {}
+    for name, rows in grouped.items():
+        summary[name] = summarise_answers(rows)
+    return summary
+
+
 def summarise_answers(records: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """Aggregate per-question outcomes into the headline numbers."""
     answerable = 0
@@ -431,6 +458,7 @@ def main() -> int:
     parser.add_argument(
         "--mode", default="retrieval", choices=("retrieval", "answers", "configs", "all")
     )
+    parser.add_argument("--config", default="B", help="answer config: A, B or A,B")
     parser.add_argument("--limit", type=int, default=0, help="evaluate only N questions")
     parser.add_argument("--offset", type=int, default=0, help="skip the first N questions")
     parser.add_argument("--output", default=None, help="write the result JSON here")
@@ -457,26 +485,36 @@ def main() -> int:
         result["configs"] = configs
 
     if args.mode in ("answers", "all"):
-        pipeline = AnswerPipeline(index_dir=args.index_dir, engine=engine, reranker=reranker)
-        evaluator = AnswerEvaluator(pipeline, LlmConfig.from_env())
+        configs = answer_configs(args.config)
+        evaluator = AnswerEvaluator(None, LlmConfig.from_env())
         records: List[Dict[str, Any]] = []
         for question in questions:
             closed = evaluator.closed_book(question)
-            rag = evaluator.with_rag(question)
-            record: Dict[str, Any] = {}
-            record["id"] = question.id
-            record["answerable"] = question.answerable
-            record["closed_answer"] = closed["answer"]
-            record["closed_label"] = classify_closed_book(closed["answer"], question)
-            record["closed_latency_ms"] = closed["latency_ms"]
-            record["closed_tokens"] = closed.get("tokens", 0)
-            record["rag_answer"] = rag.get("answer", "")
-            record["rag_label"] = classify_rag(rag, question)
-            record["rag_latency_ms"] = rag["latency_ms"]
-            record["rag_tokens"] = rag.get("tokens", 0)
-            record["rag_citations"] = rag.get("citations", [])
-            records.append(record)
-        result["answers"] = summarise_answers(records)
+            for config in configs:
+                pipeline = AnswerPipeline(
+                    index_dir=args.index_dir,
+                    engine=engine,
+                    reranker=reranker,
+                    top_k=config.top_n,
+                    candidate_k=config.candidates,
+                )
+                evaluator.pipeline = pipeline
+                rag = evaluator.with_rag(question)
+                record: Dict[str, Any] = {}
+                record["id"] = question.id
+                record["config"] = config.name
+                record["answerable"] = question.answerable
+                record["closed_answer"] = closed["answer"]
+                record["closed_label"] = classify_closed_book(closed["answer"], question)
+                record["closed_latency_ms"] = closed["latency_ms"]
+                record["closed_tokens"] = closed.get("tokens", 0)
+                record["rag_answer"] = rag.get("answer", "")
+                record["rag_label"] = classify_rag(rag, question)
+                record["rag_latency_ms"] = rag["latency_ms"]
+                record["rag_tokens"] = rag.get("tokens", 0)
+                record["rag_citations"] = rag.get("citations", [])
+                records.append(record)
+        result["answers"] = summarise_by_config(records)
         result["records"] = records
 
     print(json.dumps(result, indent=2, ensure_ascii=False))

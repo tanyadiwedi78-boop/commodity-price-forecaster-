@@ -4,42 +4,101 @@
    "config": "A",
    "candidates": 50,
    "top_n": 5,
-   "questions": 17,
-   "hybrid_hit_at_3": 0.8823,
-   "hybrid_hit_at_5": 0.9412,
-   "hybrid_mrr": 0.7414,
-   "reranked_hit_at_3": 0.8823,
-   "reranked_hit_at_5": 0.9412,
-   "reranked_mrr": 0.7549,
+   "answerable_questions": 25,
+   "hybrid_hit_at_3": 0.8,
+   "hybrid_hit_at_5": 0.84,
+   "hybrid_mrr": 0.6713,
+   "reranked_hit_at_3": 0.84,
+   "reranked_hit_at_5": 0.92,
+   "reranked_mrr": 0.7217,
    "rerank_latency_ms_p50_range": [
-    3639.4,
-    5823.3
+    5269.8,
+    5802.2
    ],
    "rerank_latency_ms_p95_range": [
-    4039.7,
-    6503.0
+    5738.2,
+    6530.7
    ]
   },
   {
    "config": "B",
    "candidates": 20,
    "top_n": 3,
-   "questions": 17,
-   "hybrid_hit_at_3": 0.8823,
-   "hybrid_hit_at_5": 0.9412,
-   "hybrid_mrr": 0.7404,
-   "reranked_hit_at_3": 0.8823,
-   "reranked_hit_at_5": 0.9412,
-   "reranked_mrr": 0.7584,
+   "answerable_questions": 25,
+   "hybrid_hit_at_3": 0.8,
+   "hybrid_hit_at_5": 0.84,
+   "hybrid_mrr": 0.6696,
+   "reranked_hit_at_3": 0.88,
+   "reranked_hit_at_5": 0.92,
+   "reranked_mrr": 0.7224,
    "rerank_latency_ms_p50_range": [
-    1426.9,
-    2306.6
+    2129.7,
+    2240.2
    ],
    "rerank_latency_ms_p95_range": [
-    1960.0,
-    2389.8
+    2168.6,
+    2322.5
    ]
   }
  ],
- "answers": "not measured: model quota spent, queued"
+ "answers_by_config": {
+  "A": {
+   "questions": 29,
+   "answerable": 25,
+   "unanswerable": 4,
+   "closed_book": {
+    "grounded": 14,
+    "unsupported": 14,
+    "refused": 1
+   },
+   "rag": {
+    "grounded": 20,
+    "unsupported": 4,
+    "refused": 5
+   },
+   "closed_book_unsupported_rate": 0.4828,
+   "rag_unsupported_rate": 0.1379,
+   "closed_book_grounded_rate": 0.4828,
+   "rag_grounded_rate": 0.6897,
+   "refusal_correct": 4,
+   "refusal_correctness": 1.0,
+   "closed_book_latency_ms_p50": 752.4,
+   "closed_book_latency_ms_p95": 1188.4,
+   "rag_latency_ms_p50": 6265.3,
+   "rag_latency_ms_p95": 10413.6,
+   "closed_book_tokens": 3679,
+   "rag_tokens": 63744
+  },
+  "B": {
+   "questions": 29,
+   "answerable": 25,
+   "unanswerable": 4,
+   "closed_book": {
+    "grounded": 14,
+    "unsupported": 14,
+    "refused": 1
+   },
+   "rag": {
+    "grounded": 16,
+    "unsupported": 6,
+    "refused": 7
+   },
+   "closed_book_unsupported_rate": 0.4828,
+   "rag_unsupported_rate": 0.2069,
+   "closed_book_grounded_rate": 0.4828,
+   "rag_grounded_rate": 0.5517,
+   "refusal_correct": 4,
+   "refusal_correctness": 1.0,
+   "closed_book_latency_ms_p50": 752.4,
+   "closed_book_latency_ms_p95": 1188.4,
+   "rag_latency_ms_p50": 2601.8,
+   "rag_latency_ms_p95": 3122.9,
+   "closed_book_tokens": 3679,
+   "rag_tokens": 35193
+  }
+ },
+ "notes": "29 questions: 25 answerable with verbatim quotes, 4 unanswerable. Machine-generated question set; needs her review. Latencies measured on a 2-core 1GB sandbox.",
+ "not_measured": [
+  "cost per query (no verified published price for gemini-3.1-flash-lite)"
+ ]
 }

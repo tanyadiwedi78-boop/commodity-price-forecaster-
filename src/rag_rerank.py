@@ -3,10 +3,10 @@
 from typing import Any, Dict, List, Optional, Protocol, Sequence
 
 RERANK_MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-# Config A was 50 candidates and top 5. Config B measured equal quality at half
-# the rerank cost, so B is the default.
-DEFAULT_CANDIDATES = 20
-DEFAULT_TOP_N = 3
+# Config A (50 candidates, top 5) is the default: config B is cheaper but loses
+# 14 points of answer grounding in eval/results.json.
+DEFAULT_CANDIDATES = 50
+DEFAULT_TOP_N = 5
 RERANK_SCORE_DECIMALS = 6
 
 
